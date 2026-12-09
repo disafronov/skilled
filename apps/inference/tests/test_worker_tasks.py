@@ -442,7 +442,7 @@ class WorkerTaskTests(TestCase):
         job.refresh_from_db()
         attachment = job.attachments.get()
         self.assertEqual(attachment.filename, "response.txt")
-        self.assertEqual(attachment.content, b"plain text")
+        self.assertEqual(bytes(attachment.content), b"plain text")
 
 
 class LlmWorkerUnitTests(TestCase):
@@ -515,6 +515,25 @@ class LlmWorkerUnitTests(TestCase):
                         "chat": {"id": 5, "type": "private"},
                         "from": {"id": 77, "is_bot": False, "first_name": "User"},
                         "text": "/cmd",
+                    },
+                }
+            ),
+            Update.model_validate(
+                {
+                    "update_id": 3,
+                    "message": {
+                        "message_id": 11,
+                        "date": 1,
+                        "chat": {"id": 5, "type": "private"},
+                        "from": {"id": 77, "is_bot": False, "first_name": "User"},
+                        "photo": [
+                            {
+                                "file_id": "x",
+                                "file_unique_id": "u",
+                                "width": 1,
+                                "height": 1,
+                            }
+                        ],
                     },
                 }
             ),
