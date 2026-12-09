@@ -7,6 +7,10 @@ through django-q2.
 worker, and production runtime. Telegram transport and job orchestration come
 from [`django-telegram-q2`](https://github.com/disafronov/django-telegram-q2).
 
+> Release status: this migration targets `django-telegram-q2==2.0.0rc1` from
+> TestPyPI. Skilled changes based on it must be released as a Skilled release
+> candidate/prerelease (not stable) until the upstream dependency is stable.
+
 ## Architecture
 
 ```text
@@ -44,6 +48,12 @@ application settings include:
 `env.example` documents the full runtime configuration, including settings
 consumed by `django-telegram-q2`.
 
+For `django-telegram-q2` 2.0.0rc1, ACK reaction and intake debounce are
+per-Bot settings (`Bot.ack_reaction`, `Bot.intake_debounce_seconds`), not
+global environment variables. Existing installations should preserve their
+previous global values (`🤔` and `10` seconds in Skilled defaults) on each Bot
+after upgrade.
+
 Providers, profiles, skills, wrappers, bots, and workers are configured through
 the Django admin.
 
@@ -67,8 +77,12 @@ make run
 ```
 
 Pre-release builds of `django-telegram-q2` are resolved from the explicit
-TestPyPI index configured in `pyproject.toml`; all transitive dependencies stay
+TestPyPI index configured in `pyproject.toml` (`[tool.uv.sources]` +
+`[[tool.uv.index]]`, explicit TestPyPI index); all transitive dependencies stay
 on PyPI. The resolved release is pinned by `uv.lock`.
+
+`aiogram` is declared as a direct dependency because Skilled imports its public
+API (`Update`, `SendMessage`/`SendDocument`, `BufferedInputFile`) directly.
 
 ## Docker
 
@@ -92,6 +106,31 @@ definition.
 
 The Docker image uses the readiness endpoint for `HEALTHCHECK`.
 
+## Upgrading to django-telegram-q2 2.0.0rc1
+
+This is a breaking upstream migration. Before deploying code that uses
+`django-telegram-q2==2.0.0rc1`:
+
+1. Quiesce intake and drain outstanding processing/delivery jobs.
+2. Stop all application instances (web + qcluster).
+3. Back up the database.
+4. Archive or delete existing `telegram_job` and `telegram_intakebuffer`
+   records. Upstream 2.0 migrations require empty pipeline tables for
+   incompatible schema changes (native aiogram payloads, attachment/method
+   output, subscriber FIFO fields, ACK/cleanup stages, bot identity fields).
+5. Deploy the updated application and run Django migrations.
+6. Configure per-Bot `ack_reaction` and `intake_debounce_seconds` in Django
+   admin (Skilled previous defaults: `🤔`, `10`).
+7. Start the application and allow upstream bot identity confirmation
+   (`getMe`) to complete before expecting intake.
+
+All existing application configuration/relationships are preserved (Bot, Worker,
+Provider, Profile, Skill, Wrapper). No destructive Skilled migration deletes
+those records.
+
+Operational note: django-q2 task retry does not necessarily repeat the LLM call
+after a Job has already reached a terminal processing state.
+
 ## Upgrading from the embedded engine
 
 Earlier versions kept the Telegram pipeline under `engine/`. Migration
@@ -111,4 +150,3 @@ config/       — Django settings, URLs and WSGI entrypoint
 ```
 
 <!-- refactor: deps 3 -->
-
