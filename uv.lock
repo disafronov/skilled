@@ -649,17 +649,17 @@ wheels = [
 
 [[package]]
 name = "django-telegram-q2"
-version = "1.1.2"
-source = { registry = "https://pypi.org/simple" }
+version = "2.0.0rc1"
+source = { registry = "https://test.pypi.org/simple/" }
 dependencies = [
     { name = "aiogram" },
     { name = "cryptography" },
     { name = "django" },
     { name = "django-q2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c4/45/aaf676ace57982a60ee63398c84c347e1d3deb0804cad2f09ae9a3f52d1c/django_telegram_q2-1.1.2.tar.gz", hash = "sha256:99abb9c703e773db445d4430f38c5c67eb7471b80c6e9a916de79c5cc3fb8311", size = 52837, upload-time = "2026-12-01T23:54:28.583Z" }
+sdist = { url = "https://test-files.pythonhosted.org/packages/76/15/da39068b8f57b88e7bd727d135499f1d5b72e603d3df7144200e96cf6fe5/django_telegram_q2-2.0.0rc1.tar.gz", hash = "sha256:bcd352e2b9c150ae96883001a2e5e61720850a1c1cd64f0351a29e85f9d539a2", size = 168536, upload-time = "2026-12-02T11:59:25.572Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/71/66/d3e5e5264cc98e9360294de5fb1523b3efc4b482ce3c9a969c5f1aa1f501/django_telegram_q2-1.1.2-py3-none-any.whl", hash = "sha256:5692ca0a872274f2a85c8c626cbc59b015e164271757616da0bf57cd31b368d8", size = 63168, upload-time = "2026-12-01T23:54:27.289Z" },
+    { url = "https://test-files.pythonhosted.org/packages/31/8f/cdf7c04e93c0029bd0302a2a71852f90cfd35e26498ed86ebfc53b90d7c5/django_telegram_q2-2.0.0rc1-py3-none-any.whl", hash = "sha256:ff781e1b68fb38114cb509322cd2d56147ef233078bc5f80c91a8a19e0efbefb", size = 177626, upload-time = "2026-12-02T11:59:23.895Z" },
 ]
 
 [[package]]
@@ -1716,6 +1716,7 @@ name = "skilled"
 version = "1.10.8"
 source = { virtual = "." }
 dependencies = [
+    { name = "aiogram" },
     { name = "cryptography" },
     { name = "django" },
     { name = "django-q2" },
@@ -1746,10 +1747,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "aiogram", specifier = ">=3.34.0,<4.0.0" },
     { name = "cryptography", specifier = ">=50.0.0,<51.0.0" },
     { name = "django", specifier = ">=5.2.16,<6.0" },
     { name = "django-q2", specifier = ">=1.11.1,<2.0.0" },
-    { name = "django-telegram-q2", specifier = ">=1.1.2" },
+    { name = "django-telegram-q2", specifier = "==2.0.0rc1", index = "https://test.pypi.org/simple/" },
     { name = "gunicorn", specifier = ">=27.0.0,<28.0.0" },
     { name = "httpx", specifier = ">=0.29.0,<1.0.0" },
     { name = "openai", specifier = ">=1.80.0,<2.0.0" },
