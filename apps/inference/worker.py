@@ -65,15 +65,6 @@ def _document_format_filename(document_format: str) -> str:
     return f"response.{extension}"
 
 
-def _document_format_content_type(document_format: str) -> str:
-    """Return the content type for a detected document format."""
-    return {
-        DOCUMENT_FORMAT_HTML: "text/html",
-        DOCUMENT_FORMAT_MARKDOWN: "text/markdown",
-        DOCUMENT_FORMAT_TEXT: "text/plain",
-    }[document_format]
-
-
 def _extract_prompt_texts(
     updates: list[Update],
 ) -> list[tuple[int | str, int | None, str]]:
