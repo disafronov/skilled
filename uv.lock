@@ -1750,7 +1750,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.0,<51.0.0" },
     { name = "django", specifier = ">=5.2.20,<6.0" },
     { name = "django-q2", specifier = ">=1.11.1,<2.0.0" },
-    { name = "django-telegram-q2", specifier = ">=1.1.2" },
+    { name = "django-telegram-q2", specifier = ">=1.1.2,<2.0.0" },
     { name = "gunicorn", specifier = ">=27.0.0,<28.0.0" },
     { name = "httpx", specifier = ">=0.29.0,<1.0.0" },
     { name = "openai", specifier = ">=1.80.0,<2.0.0" },
