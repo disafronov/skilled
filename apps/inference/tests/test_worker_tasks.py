@@ -232,6 +232,34 @@ class WorkerTaskTests(TestCase):
         # package stores a delivery sequence for processing errors
         self.assertIsInstance(job.raw_output, list)
 
+    @patch("apps.inference.worker.call_llm", side_effect=RuntimeError("llm down"))
+    def test_worker_retry_after_failure_does_not_repeat_inference(self, call_llm_mock):
+        """A Q2 re-delivery finds a terminal Job and must not call the LLM again."""
+        job = _make_job(
+            self.bot,
+            updates=[
+                _make_update(update_id=1, chat_id=123, text="hello", message_id=10)
+            ],
+        )
+        with self.assertRaisesRegex(RuntimeError, "llm down"):
+            worker()
+        job.refresh_from_db()
+        # The exception path persists terminal processing output before re-raising.
+        self.assertIsNotNone(job.processing_finished_at)
+        self.assertEqual(job.raw_output[0]["method"], "sendMessage")
+        self.assertIn("llm down", job.raw_output[0]["text"])
+
+        # Simulate django-q2 re-delivering the failed task: the Job is no
+        # longer ready for processing, so the retry is a no-op.
+        with patch(
+            "apps.inference.worker.call_llm", return_value="retried"
+        ) as retry_mock:
+            worker(job_pk=job.pk)
+        retry_mock.assert_not_called()
+        job.refresh_from_db()
+        self.assertEqual(job.processing_error, "llm down")
+        self.assertEqual(job.raw_output[0]["method"], "sendMessage")
+
     @patch("apps.inference.worker.call_llm", return_value="requeued output")
     def test_worker_requeues_stale_started_job(self, call_llm_mock):
         stale_seconds = 3600
@@ -325,6 +353,9 @@ class WorkerTaskTests(TestCase):
         job.refresh_from_db()
         self.assertIsNotNone(job.processing_finished_at)
         self.assertIn("No worker configured", job.processing_error)
+        # (None, error) also persists a terminal delivery sequence.
+        self.assertEqual(job.raw_output[0]["method"], "sendMessage")
+        self.assertIn("No worker configured", job.raw_output[0]["text"])
 
     @patch("apps.inference.worker.call_llm", return_value="llm output")
     def test_worker_skips_already_finished_job_by_pk(self, call_llm_mock):
@@ -541,6 +572,24 @@ class LlmWorkerUnitTests(TestCase):
         result, error = LlmWorker().process(bot_id=self.bot.id, updates=updates)
         self.assertEqual(result, [])
         self.assertIsNone(error)
+
+    @patch("apps.inference.worker.call_llm", return_value="ok")
+    def test_process_ignores_plain_slash_text_like_v1(self, call_llm_mock):
+        """v1.1.2 filtered every slash-prefixed text, not only bot commands."""
+        result, error = LlmWorker().process(
+            bot_id=self.bot.id,
+            updates=[
+                _make_update(
+                    update_id=1,
+                    chat_id=5,
+                    text="/etc/hosts is missing",
+                    message_id=9,
+                )
+            ],
+        )
+        self.assertEqual(result, [])
+        self.assertIsNone(error)
+        call_llm_mock.assert_not_called()
 
     def test_process_empty_updates_returns_no_methods(self):
         result, error = LlmWorker().process(bot_id=self.bot.id, updates=[])

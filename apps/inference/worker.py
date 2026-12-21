@@ -70,10 +70,18 @@ def _extract_prompt_texts(
 ) -> list[tuple[int | str, int | None, str]]:
     """Extract normalized plain-text prompts from native aiogram updates.
 
-    Preserves django-telegram-q2 v1.1.2 semantics: only plain text messages are
-    accepted, text is stripped, blank text is ignored, and commands starting
-    with ``/`` are ignored. Commands/callback queries are also ignored so newly
-    supported upstream event types do not introduce Skilled functionality.
+    Preserves django-telegram-q2 v1.1.2 semantics: only text messages are
+    accepted, text is stripped, blank text is ignored, and every text starting
+    with ``/`` is ignored. v1.1.2 applied the same prefix check at intake
+    (``updates.extract_prompt``), before commands existed as a separate event
+    type. django-telegram-q2 2.0 classifies a message as a command only when
+    Telegram marks it with a leading ``bot_command`` entity, so a text that
+    merely starts with ``/`` is a plain message upstream. The prefix filter is
+    deliberately kept for legacy compatibility until the intended contract is
+    settled (see issue #205).
+
+    Callback queries and non-text updates produce no prompt, so newly supported
+    upstream event types do not introduce Skilled functionality.
     """
     prompts: list[tuple[int | str, int | None, str]] = []
     for update in updates:
@@ -106,18 +114,30 @@ class LlmWorker(BaseWorker):
         """Run the LLM pipeline for a job and return ``(methods, error)``.
 
         The ``call_llm`` call is intentionally not wrapped in a try/except.
-        The base ``Worker.run`` catches ``Exception``, records it as a
-        processing error via package output helpers and re-raises, which hands
-        the failure to django-q2's retry mechanism (``Q_CLUSTER["retry"]``).
+        The base ``Worker.run`` catches ``Exception``, persists it through
+        ``outputs.store_error`` and re-raises. ``store_error`` writes the
+        terminal processing output: ``processing_error``,
+        ``processing_finished_at`` and the error message as the ``raw_output``
+        delivery sequence. Re-raising marks the Q2 task as failed; with
+        ``ack_failures`` disabled (the default, and not enabled in Skilled),
+        django-q2 leaves it unacknowledged and the ORM broker re-delivers it
+        after ``Q_CLUSTER["retry"]`` seconds.
 
-        A Q2 task retry does not necessarily repeat the LLM call when the
-        corresponding Job has already reached a terminal processing state.
-        Delivery is handled by the upstream package as a separate resumable
-        stage; this worker only produces processing output.
+        That re-delivery cannot repeat the LLM call: ``Worker.run`` claims the
+        Job through ``ready_for_processing()``, which excludes Jobs that
+        already have a processing result or error, so the retried task becomes
+        a no-op and is acknowledged. Inference is only repeated by the separate
+        stale-processing recovery, which resets a claim that never finished
+        (``Q2_PROCESSING_STALE_JOB_SECONDS``), not by Q2 retry. Delivery is
+        handled by the upstream package as a separate resumable stage; this
+        worker only produces processing output.
 
-        Returning ``(None, error)`` here for an unexpected LLM exception would
-        bypass the Q2 retry path and store a terminal processing error instead
-        of letting django-q2 retry the task. Do not do that.
+        Returning ``(None, error)`` makes ``Worker.run`` call ``store_error``
+        and return normally: the same terminal processing output is persisted,
+        but the task succeeds and is acknowledged without the no-op
+        re-delivery. For an unexpected LLM exception, prefer re-raising so the
+        failure stays visible to Q2; do not return ``(None, error)`` as if the
+        exception were handled.
         """
         try:
             wm = WorkerModel.objects.select_related(
@@ -131,8 +151,9 @@ class LlmWorker(BaseWorker):
 
         prompts = _extract_prompt_texts(updates)
         if not prompts:
-            # Commands/callback queries are accepted by upstream intake in v2.
-            # Skilled intentionally does not support them: no outgoing response.
+            # No supported prompt: command, callback query, blank or non-text
+            # update. Skilled intentionally does not support commands or
+            # callback queries and sends no outgoing response.
             return [], None
 
         chat_id, reply_to_message_id, _ = prompts[0]
