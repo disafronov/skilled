@@ -649,17 +649,17 @@ wheels = [
 
 [[package]]
 name = "django-telegram-q2"
-version = "2.0.0rc1"
-source = { registry = "https://test.pypi.org/simple/" }
+version = "2.0.1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiogram" },
     { name = "cryptography" },
     { name = "django" },
     { name = "django-q2" },
 ]
-sdist = { url = "https://test-files.pythonhosted.org/packages/76/15/da39068b8f57b88e7bd727d135499f1d5b72e603d3df7144200e96cf6fe5/django_telegram_q2-2.0.0rc1.tar.gz", hash = "sha256:bcd352e2b9c150ae96883001a2e5e61720850a1c1cd64f0351a29e85f9d539a2", size = 168536, upload-time = "2026-12-02T11:59:25.572Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2d/74/ea32d2cedde4d1856109ec2f21fb00c8f37f91c2a9ac360e5734b6ca0cf5/django_telegram_q2-2.0.1.tar.gz", hash = "sha256:b865ae14b98f4734b6303e63651f53cacd9e1d53cd5b4a3bce229b63a891e376", size = 168497, upload-time = "2026-12-18T14:00:28.577Z" }
 wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/31/8f/cdf7c04e93c0029bd0302a2a71852f90cfd35e26498ed86ebfc53b90d7c5/django_telegram_q2-2.0.0rc1-py3-none-any.whl", hash = "sha256:ff781e1b68fb38114cb509322cd2d56147ef233078bc5f80c91a8a19e0efbefb", size = 177626, upload-time = "2026-12-02T11:59:23.895Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/3d/3dec8e384eaccc2471350fc23ebea97c8516c399102340b94fe43b53b369/django_telegram_q2-2.0.1-py3-none-any.whl", hash = "sha256:da292bf1064a421a6aea14a82ebecb87d0221307f4dbb2dfc07bfb5a31c4a209", size = 177583, upload-time = "2026-12-18T14:00:27.199Z" },
 ]
 
 [[package]]
@@ -1751,7 +1751,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.0,<51.0.0" },
     { name = "django", specifier = ">=5.2.16,<6.0" },
     { name = "django-q2", specifier = ">=1.11.1,<2.0.0" },
-    { name = "django-telegram-q2", specifier = "==2.0.0rc1", index = "https://test.pypi.org/simple/" },
+    { name = "django-telegram-q2", specifier = "==2.0.1" },
     { name = "gunicorn", specifier = ">=27.0.0,<28.0.0" },
     { name = "httpx", specifier = ">=0.29.0,<1.0.0" },
     { name = "openai", specifier = ">=1.80.0,<2.0.0" },
