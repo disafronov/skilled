@@ -39,9 +39,17 @@ def _make_update(
 
 
 def _make_command_update(
-    *, update_id: int, chat_id: int, text: str = "/start", message_id: int = 10
+    *,
+    update_id: int,
+    chat_id: int,
+    text: str = "/start",
+    message_id: int = 10,
+    entity_offset: int = 0,
+    entity_length: int | None = None,
 ) -> Update:
-    """Build an aiogram Update carrying a bot command."""
+    """Build an aiogram Update with an explicit bot_command message entity."""
+    if entity_length is None:
+        entity_length = len(text.split()[0])
     return Update.model_validate(
         {
             "update_id": update_id,
@@ -52,7 +60,11 @@ def _make_command_update(
                 "from": {"id": 77, "is_bot": False, "first_name": "User"},
                 "text": text,
                 "entities": [
-                    {"type": "bot_command", "offset": 0, "length": len(text.split()[0])}
+                    {
+                        "type": "bot_command",
+                        "offset": entity_offset,
+                        "length": entity_length,
+                    }
                 ],
             },
         }
@@ -537,18 +549,7 @@ class LlmWorkerUnitTests(TestCase):
     def test_process_ignores_blank_and_command_text(self, _mock):
         updates = [
             _make_update(update_id=1, chat_id=5, text="   ", message_id=9),
-            Update.model_validate(
-                {
-                    "update_id": 2,
-                    "message": {
-                        "message_id": 10,
-                        "date": 1,
-                        "chat": {"id": 5, "type": "private"},
-                        "from": {"id": 77, "is_bot": False, "first_name": "User"},
-                        "text": "/cmd",
-                    },
-                }
-            ),
+            _make_command_update(update_id=2, chat_id=5, text="/cmd", message_id=10),
             Update.model_validate(
                 {
                     "update_id": 3,
@@ -574,8 +575,10 @@ class LlmWorkerUnitTests(TestCase):
         self.assertIsNone(error)
 
     @patch("apps.inference.worker.call_llm", return_value="ok")
-    def test_process_ignores_plain_slash_text_like_v1(self, call_llm_mock):
-        """v1.1.2 filtered every slash-prefixed text, not only bot commands."""
+    def test_process_accepts_plain_slash_text_without_command_entity(
+        self, call_llm_mock
+    ):
+        """Plain slash-prefixed text is not a command without a leading entity."""
         result, error = LlmWorker().process(
             bot_id=self.bot.id,
             updates=[
@@ -587,9 +590,37 @@ class LlmWorkerUnitTests(TestCase):
                 )
             ],
         )
-        self.assertEqual(result, [])
         self.assertIsNone(error)
-        call_llm_mock.assert_not_called()
+        self.assertEqual(len(result), 1)
+        self.assertIsInstance(result[0], SendDocument)
+        self.assertEqual(result[0].chat_id, 5)
+        self.assertEqual(result[0].reply_to_message_id, 9)
+        self.assertEqual(
+            call_llm_mock.call_args.kwargs["raw_input"], "/etc/hosts is missing"
+        )
+
+    @patch("apps.inference.worker.call_llm", return_value="ok")
+    def test_process_accepts_non_zero_offset_bot_command_entity_as_text(
+        self, call_llm_mock
+    ):
+        """Only a leading bot_command entity marks a command; later ones do not."""
+        result, error = LlmWorker().process(
+            bot_id=self.bot.id,
+            updates=[
+                _make_command_update(
+                    update_id=1,
+                    chat_id=5,
+                    text="see /start here",
+                    message_id=9,
+                    entity_offset=4,
+                    entity_length=6,
+                )
+            ],
+        )
+        self.assertIsNone(error)
+        self.assertEqual(len(result), 1)
+        self.assertIsInstance(result[0], SendDocument)
+        self.assertEqual(call_llm_mock.call_args.kwargs["raw_input"], "see /start here")
 
     def test_process_empty_updates_returns_no_methods(self):
         result, error = LlmWorker().process(bot_id=self.bot.id, updates=[])

@@ -6,6 +6,7 @@ from typing import Any
 from aiogram.methods import SendDocument
 from aiogram.methods.base import TelegramMethod
 from aiogram.types import BufferedInputFile, Update
+from django_telegram_q2.telegram.updates import command_entity
 from django_telegram_q2.telegram.worker import Worker as BaseWorker
 
 from apps.inference.client import call_llm
@@ -70,15 +71,12 @@ def _extract_prompt_texts(
 ) -> list[tuple[int | str, int | None, str]]:
     """Extract normalized plain-text prompts from native aiogram updates.
 
-    Preserves django-telegram-q2 v1.1.2 semantics: only text messages are
-    accepted, text is stripped, blank text is ignored, and every text starting
-    with ``/`` is ignored. v1.1.2 applied the same prefix check at intake
-    (``updates.extract_prompt``), before commands existed as a separate event
-    type. django-telegram-q2 2.0 classifies a message as a command only when
-    Telegram marks it with a leading ``bot_command`` entity, so a text that
-    merely starts with ``/`` is a plain message upstream. The prefix filter is
-    deliberately kept for legacy compatibility until the intended contract is
-    settled (see issue #205).
+    Only text messages are accepted: text is stripped and blank text is
+    ignored. Commands are detected with django-telegram-q2's upstream
+    ``command_entity()`` helper, so only a message that Telegram marks with a
+    leading ``bot_command`` entity is ignored. A text that merely starts with
+    ``/`` without that entity is ordinary plain text and becomes a prompt; a
+    ``bot_command`` entity at a non-zero offset does not mark a command.
 
     Callback queries and non-text updates produce no prompt, so newly supported
     upstream event types do not introduce Skilled functionality.
@@ -88,11 +86,13 @@ def _extract_prompt_texts(
         message = update.message
         if message is None:
             continue
+        if command_entity(message) is not None:
+            continue
         text = message.text
         if text is None:
             continue
         text = text.strip()
-        if not text or text.startswith("/"):
+        if not text:
             continue
         prompts.append((message.chat.id, message.message_id, text))
     return prompts
@@ -151,9 +151,9 @@ class LlmWorker(BaseWorker):
 
         prompts = _extract_prompt_texts(updates)
         if not prompts:
-            # No supported prompt: command, callback query, blank or non-text
-            # update. Skilled intentionally does not support commands or
-            # callback queries and sends no outgoing response.
+            # No supported prompt: entity-marked command, callback query,
+            # blank or non-text update. Skilled intentionally does not support
+            # commands or callback queries and sends no outgoing response.
             return [], None
 
         chat_id, reply_to_message_id, _ = prompts[0]
