@@ -44,6 +44,12 @@ application settings include:
 `env.example` documents the full runtime configuration, including settings
 consumed by `django-telegram-q2`.
 
+ACK reaction and intake debounce are
+per-Bot settings (`Bot.ack_reaction`, `Bot.intake_debounce_seconds`), not
+global environment variables. Existing installations should preserve their
+previous global values (`🤔` and `10` seconds in Skilled defaults) on each Bot
+after upgrade.
+
 Providers, profiles, skills, wrappers, bots, and workers are configured through
 the Django admin.
 
@@ -59,16 +65,18 @@ make install
 # Apply migrations
 make migrate
 
-# Run lint, tests, coverage, and dead-code checks
+# Run lint, tests, coverage, dead-code checks, and dependency audit
 make all
 
 # Start the development server and Q2 cluster
 make run
 ```
 
-Pre-release builds of `django-telegram-q2` are resolved from the explicit
-TestPyPI index configured in `pyproject.toml`; all transitive dependencies stay
-on PyPI. The resolved release is pinned by `uv.lock`.
+`django-telegram-q2` defines the compatibility constraints for the base stack
+(`django`, `django-q2`, `aiogram`, `cryptography`). Skilled declares its direct
+dependencies without duplicating those constraints. `uv.lock` pins the resolved
+versions. The commented TestPyPI configuration in `pyproject.toml` is retained
+for prerelease testing.
 
 ## Docker
 
@@ -92,6 +100,30 @@ definition.
 
 The Docker image uses the readiness endpoint for `HEALTHCHECK`.
 
+## Upgrading from django-telegram-q2 1.x to 2.x
+
+This is a breaking upstream migration. Before upgrading across this boundary:
+
+1. Quiesce intake and drain outstanding processing/delivery jobs.
+2. Stop all application instances (web + qcluster).
+3. Back up the database.
+4. Archive or delete existing `telegram_job` and `telegram_intakebuffer`
+   records. Upstream 2.0 migrations require empty pipeline tables for
+   incompatible schema changes (native aiogram payloads, attachment/method
+   output, subscriber FIFO fields, ACK/cleanup stages, bot identity fields).
+5. Deploy the updated application and run Django migrations.
+6. Configure per-Bot `ack_reaction` and `intake_debounce_seconds` in Django
+   admin (Skilled previous defaults: `🤔`, `10`).
+7. Start the application and allow upstream bot identity confirmation
+   (`getMe`) to complete before expecting intake.
+
+All existing application configuration/relationships are preserved (Bot, Worker,
+Provider, Profile, Skill, Wrapper). No destructive Skilled migration deletes
+those records.
+
+Operational note: django-q2 task retry does not necessarily repeat the LLM call
+after a Job has already reached a terminal processing state.
+
 ## Upgrading from the embedded engine
 
 Earlier versions kept the Telegram pipeline under `engine/`. Migration
@@ -109,6 +141,3 @@ apps/
 
 config/       — Django settings, URLs and WSGI entrypoint
 ```
-
-<!-- refactor: deps 3 -->
-
