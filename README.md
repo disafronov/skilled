@@ -7,11 +7,6 @@ through django-q2.
 worker, and production runtime. Telegram transport and job orchestration come
 from [`django-telegram-q2`](https://github.com/disafronov/django-telegram-q2).
 
-> Skilled targets stable `django-telegram-q2==2.0.1` from PyPI.
-> `django-telegram-q2` owns the compatibility constraints for the base stack
-> (`django`, `django-q2`, `aiogram`, `cryptography`), so Skilled declares these
-> packages as direct dependencies without duplicating their version ranges.
-
 ## Architecture
 
 ```text
@@ -49,7 +44,7 @@ application settings include:
 `env.example` documents the full runtime configuration, including settings
 consumed by `django-telegram-q2`.
 
-For `django-telegram-q2` 2.0.1, ACK reaction and intake debounce are
+ACK reaction and intake debounce are
 per-Bot settings (`Bot.ack_reaction`, `Bot.intake_debounce_seconds`), not
 global environment variables. Existing installations should preserve their
 previous global values (`🤔` and `10` seconds in Skilled defaults) on each Bot
@@ -70,24 +65,18 @@ make install
 # Apply migrations
 make migrate
 
-# Run lint, tests, coverage, and dead-code checks
+# Run lint, tests, coverage, dead-code checks, and dependency audit
 make all
 
 # Start the development server and Q2 cluster
 make run
 ```
 
-`django-telegram-q2` is resolved from PyPI and pinned by `uv.lock`. TestPyPI
-is not used currently; the commented-out TestPyPI index configuration in
-`pyproject.toml` (`[tool.uv.sources]` + `[[tool.uv.index]]`) is kept for future
-prerelease experiments.
-
-Version constraints for the base stack (`django`, `django-q2`, `aiogram`,
-`cryptography`) are delegated to `django-telegram-q2==2.0.1`, which declares
-their compatible ranges. Skilled keeps these packages explicitly declared as
-direct dependencies without its own version constraints, and `uv.lock` pins
-the resolved versions. `aiogram` is declared because Skilled imports its public
-API (`Update`, `SendMessage`/`SendDocument`, `BufferedInputFile`) directly.
+`django-telegram-q2` defines the compatibility constraints for the base stack
+(`django`, `django-q2`, `aiogram`, `cryptography`). Skilled declares its direct
+dependencies without duplicating those constraints. `uv.lock` pins the resolved
+versions. The commented TestPyPI configuration in `pyproject.toml` is retained
+for prerelease testing.
 
 ## Docker
 
@@ -111,10 +100,9 @@ definition.
 
 The Docker image uses the readiness endpoint for `HEALTHCHECK`.
 
-## Upgrading to django-telegram-q2 2.0.1
+## Upgrading from django-telegram-q2 1.x to 2.x
 
-This is a breaking upstream migration. Before deploying code that uses
-`django-telegram-q2==2.0.1`:
+This is a breaking upstream migration. Before upgrading across this boundary:
 
 1. Quiesce intake and drain outstanding processing/delivery jobs.
 2. Stop all application instances (web + qcluster).
@@ -153,5 +141,3 @@ apps/
 
 config/       — Django settings, URLs and WSGI entrypoint
 ```
-
-<!-- refactor: deps 3 -->
