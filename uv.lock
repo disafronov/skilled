@@ -1723,7 +1723,6 @@ dependencies = [
     { name = "django-q2" },
     { name = "django-telegram-q2" },
     { name = "gunicorn" },
-    { name = "httpx" },
     { name = "openai" },
     { name = "psycopg2-binary" },
     { name = "whitenoise" },
@@ -1748,13 +1747,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiogram", specifier = ">=3.34.0,<4.0.0" },
-    { name = "cryptography", specifier = ">=50.0.0,<51.0.0" },
-    { name = "django", specifier = ">=5.2.20,<6.0" },
-    { name = "django-q2", specifier = ">=1.11.1,<2.0.0" },
+    { name = "aiogram" },
+    { name = "cryptography" },
+    { name = "django" },
+    { name = "django-q2" },
     { name = "django-telegram-q2", specifier = "==2.0.1" },
     { name = "gunicorn", specifier = ">=27.0.0,<28.0.0" },
-    { name = "httpx", specifier = ">=0.29.0,<1.0.0" },
     { name = "openai", specifier = ">=1.80.0,<2.0.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.13,<3.0.0" },
     { name = "whitenoise", specifier = ">=6.9.0,<7.0.0" },
