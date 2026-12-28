@@ -649,7 +649,7 @@ wheels = [
 
 [[package]]
 name = "django-telegram-q2"
-version = "2.0.1"
+version = "2.0.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiogram" },
@@ -657,9 +657,9 @@ dependencies = [
     { name = "django" },
     { name = "django-q2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2d/74/ea32d2cedde4d1856109ec2f21fb00c8f37f91c2a9ac360e5734b6ca0cf5/django_telegram_q2-2.0.1.tar.gz", hash = "sha256:b865ae14b98f4734b6303e63651f53cacd9e1d53cd5b4a3bce229b63a891e376", size = 168497, upload-time = "2026-12-18T14:00:28.577Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/32/e7/720c881e22b380b3131de4aa85bbf5cf28dbd4e23602a0f69ba826818b22/django_telegram_q2-2.0.3.tar.gz", hash = "sha256:acc7beedbf588f94e36465ecb28fd26cd8aaf33f351b0d84df86e07a63b2ca9d", size = 168512, upload-time = "2026-12-24T13:51:16.72Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c3/3d/3dec8e384eaccc2471350fc23ebea97c8516c399102340b94fe43b53b369/django_telegram_q2-2.0.1-py3-none-any.whl", hash = "sha256:da292bf1064a421a6aea14a82ebecb87d0221307f4dbb2dfc07bfb5a31c4a209", size = 177583, upload-time = "2026-12-18T14:00:27.199Z" },
+    { url = "https://files.pythonhosted.org/packages/68/27/c29d4ab718aee31e05df4a4fb344a2dde420b507dbe7eaa2882aebf4a70f/django_telegram_q2-2.0.3-py3-none-any.whl", hash = "sha256:5b62090c60fad7a14156149de77b0eafb92c0f998fb965350e90ff842fac6069", size = 177587, upload-time = "2026-12-24T13:51:15.53Z" },
 ]
 
 [[package]]
@@ -1751,7 +1751,7 @@ requires-dist = [
     { name = "cryptography" },
     { name = "django" },
     { name = "django-q2" },
-    { name = "django-telegram-q2", specifier = "==2.0.1" },
+    { name = "django-telegram-q2", specifier = "==2.0.3" },
     { name = "gunicorn", specifier = ">=27.0.0,<28.0.0" },
     { name = "openai", specifier = ">=1.80.0,<2.0.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.13,<3.0.0" },
