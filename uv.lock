@@ -1762,7 +1762,7 @@ requires-dist = [
 dev = [
     { name = "bandit", specifier = ">=1.7.5" },
     { name = "black", specifier = ">=26.12.0" },
-    { name = "django-stubs", extras = ["compatible-mypy"], specifier = ">=5.2,<5.3" },
+    { name = "django-stubs", extras = ["compatible-mypy"], specifier = ">=5.2.9,<5.3" },
     { name = "flake8", specifier = ">=7.5.0" },
     { name = "flake8-pyproject", specifier = ">=1.2.3" },
     { name = "isort", specifier = ">=9.0.2" },
